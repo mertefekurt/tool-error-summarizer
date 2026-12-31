@@ -1,32 +1,82 @@
-# Tool Error Summarizer
+# tool-error-summarizer
 
-Tool Error Summarizer is meant for quick pull-request checks around tooling reviews. It favors explicit rules over a bulky dashboard.
+Summarize automation tool error logs into retry, auth, timeout, and schema findings.
 
-![Tool Error Summarizer cover](assets/readme-cover.svg)
+It is a small command-line checker with no dependencies. Give it a file of short, plain-language records and it reports the ones that match a known problem.
 
-## Rule ledger
+## Checks
 
-- `auth-denied` - authorization failure detected (high); Check scopes, credentials, and tenant access..
-- `timeout` - timeout failure detected (medium); Review retries, latency budget, and upstream health..
-- `schema-mismatch` - schema validation failure detected (low); Update tool schema or argument generation..
+| Rule | Severity | Problem | Suggested fix |
+| --- | --- | --- | --- |
+| `auth-denied` | high | Authorization failure detected | Check scopes, credentials, and tenant access |
+| `timeout` | medium | Timeout failure detected | Review retries, latency budget, and upstream health |
+| `schema-mismatch` | low | Schema validation failure detected | Update tool schema or argument generation |
 
-## Finding map
+## Install
 
-![Workflow diagram](assets/readme-diagram.svg)
-
-## Command path
+Requires Python 3.11 or newer.
 
 ```bash
 git clone https://github.com/mertefekurt/tool-error-summarizer.git
 cd tool-error-summarizer
-python -m pip install -e ".[dev]"
+python -m pip install .
+```
+
+## Example
+
+`examples/sample.txt` contains:
+
+```text
+tool fetch failed timeout retry exhausted auth denied schema mismatch
+```
+
+```bash
 tool-error-summarizer examples/sample.txt
 ```
 
-## Maintenance rhythm
+```text
+# tool-error-summarizer report
+
+- risk level: **high**
+- score: `9`
+- records scanned: `1`
+
+## Findings
+
+- **high** `auth-denied` in `line:1`: authorization failure detected
+  - next: Check scopes, credentials, and tenant access.
+- **medium** `timeout` in `line:1`: timeout failure detected
+  - next: Review retries, latency budget, and upstream health.
+- **low** `schema-mismatch` in `line:1`: schema validation failure detected
+  - next: Update tool schema or argument generation.
+```
+
+A record that passes every check looks like this:
+
+```text
+tool fetch success duration 120ms status ok
+```
+
+## Options
+
+- Input can be plain text (one record per line), CSV, JSON, or JSONL. The format is taken from the file extension; override it with `--format`.
+- `--json` prints JSON instead of Markdown, and `--out FILE` writes the report to a file.
+- `--fail-on low|medium|high` sets the lowest severity that fails the run (default: `high`).
+
+Exit codes: `0` nothing at or above the threshold, `1` unreadable input, `2` findings at or above the threshold.
+
+## Limitations
+
+The rules are regular expressions over text ([rules.py](src/tool_error_summarizer/rules.py)). They recognise specific wording and do not parse real configuration or source files, so a clean report only means that none of these phrases appeared.
+
+## Development
 
 ```bash
-ruff check .
+python -m pip install -e ".[dev]"
 pytest
-python -m tool_error_summarizer --help
+ruff check .
 ```
+
+## License
+
+[MIT](LICENSE)
