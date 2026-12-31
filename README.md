@@ -1,5 +1,7 @@
 # tool-error-summarizer
 
+This project is now part of [recordlint](https://github.com/mertefekurt/recordlint) as `recordlint check tool-error-summarizer`. This repository is archived.
+
 Summarize automation tool error logs into retry, auth, timeout, and schema findings.
 
 It is a small command-line checker with no dependencies. Give it a file of short, plain-language records and it reports the ones that match a known problem.
